@@ -13,3 +13,6 @@ venv/
 *.egg-info/
 dist/
 build/
+
+# Spec Kit feature specs
+/specs/
