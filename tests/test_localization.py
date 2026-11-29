@@ -15,6 +15,7 @@ from custom_components.pollen.levels import LEVEL_LABELS
 from custom_components.pollen.localization import (
     effective_language,
     entity_name,
+    language_options,
     level_localized,
     merge_with_fallback,
     normalize_language,
@@ -152,3 +153,12 @@ def test_follow_option_translated_in_every_file() -> None:
     key = "selector.language.options.follow"
     for path in (STRINGS_PATH, *TRANSLATIONS_DIR.glob("*.json")):
         assert flatten_file(path).get(key), path.name
+
+
+def test_language_options_are_uniform_value_label_dicts() -> None:
+    """Regression: a select with mixed str and dict options is rejected by HA."""
+    options = language_options()
+    assert all(isinstance(o, dict) for o in options)
+    assert all(set(o) == {"value", "label"} for o in options)
+    assert [o["value"] for o in options] == [LANGUAGE_FOLLOW, *SUPPORTED_LANGUAGES]
+    assert all(o["label"] for o in options)

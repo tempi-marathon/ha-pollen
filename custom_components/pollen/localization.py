@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from .const import DOMAIN, LANGUAGE_FOLLOW, SUPPORTED_LANGUAGES
+from .const import DOMAIN, LANGUAGE_FOLLOW, LANGUAGE_NAMES, SUPPORTED_LANGUAGES
 
 _PREFIX = f"component.{DOMAIN}.entity"
 
@@ -14,6 +14,19 @@ def normalize_language(value: object) -> str:
     if isinstance(value, str) and value in SUPPORTED_LANGUAGES:
         return value
     return LANGUAGE_FOLLOW
+
+
+def language_options() -> list[dict[str, str]]:
+    """Options for the language dropdown.
+
+    Every entry must be a value/label dict: Home Assistant's select selector
+    rejects a list that mixes plain strings and dicts. The label of ``follow``
+    is replaced by its translation in the frontend.
+    """
+    return [
+        {"value": LANGUAGE_FOLLOW, "label": "Follow Home Assistant"},
+        *({"value": code, "label": name} for code, name in LANGUAGE_NAMES.items()),
+    ]
 
 
 def effective_language(option: object, ha_language: str) -> str:
