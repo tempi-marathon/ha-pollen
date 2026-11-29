@@ -1,5 +1,8 @@
 # Direct development/test dependencies. Compile with:
-#   uv pip compile requirements_test.in --universal --python-version 3.14.2 --generate-hashes -o requirements_test.txt
+#   uv pip compile requirements_test.in --universal --python-version 3.14.2 --generate-hashes --override requirements_test.overrides -o requirements_test.txt
+# Install with (the lock is complete and hash-checked; --no-deps is required because
+# the pillow override intentionally contradicts Home Assistant's own pin):
+#   pip install --require-hashes --no-deps -r requirements_test.txt
 pytest-homeassistant-custom-component==0.13.375
 pytest-cov
 ruff

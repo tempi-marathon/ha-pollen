@@ -98,13 +98,13 @@ The tests run against a real Home Assistant instance via `pytest-homeassistant-c
 
 ```bash
 python3.14 -m venv .venv && . .venv/bin/activate
-pip install --require-hashes -r requirements_test.txt
+pip install --require-hashes --no-deps -r requirements_test.txt
 ruff check custom_components tests && ruff format --check custom_components tests
 mypy
 pytest            # coverage gate (85%) is enforced from pyproject.toml
 ```
 
-`requirements_test.txt` is generated and hash-pinned: edit `requirements_test.in`, then run `uv pip compile requirements_test.in --universal --python-version 3.14.2 --generate-hashes -o requirements_test.txt`. `tests/fixtures/generate_contract.py` regenerates the entity/attribute contract baseline from the pre-hardening release (only needed if the documented contract changes on purpose).
+`requirements_test.txt` is generated and hash-pinned: edit `requirements_test.in`, then run `uv pip compile requirements_test.in --universal --python-version 3.14.2 --generate-hashes --override requirements_test.overrides -o requirements_test.txt`. The overrides file documents why each override exists; a weekly workflow (`Lock overrides`) fails when one can be removed. `tests/fixtures/generate_contract.py` regenerates the entity/attribute contract baseline from the pre-hardening release (only needed if the documented contract changes on purpose).
 
 ## Donate
 

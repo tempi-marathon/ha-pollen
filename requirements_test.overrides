@@ -1,0 +1,10 @@
+# Version overrides applied when compiling requirements_test.txt (uv --override).
+#
+# pillow: Home Assistant 2026.10.4 (pinned by pytest-homeassistant-custom-component
+# 0.13.375) hard-pins Pillow==12.3.0, which has open security advisories (fixed in
+# 13.0.0). Pillow is only a transitive test dependency and never ships with the
+# integration. Home Assistant 2026.11+ pins Pillow==13.0.0.
+#
+# REMOVE this override once the test harness moves to Home Assistant 2026.11 or newer.
+# The weekly "Lock overrides" workflow fails when that has happened.
+pillow==13.0.0
