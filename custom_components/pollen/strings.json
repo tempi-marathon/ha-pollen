@@ -58,9 +58,7 @@
   "selector": {
     "language": {
       "options": {
-        "follow": "Follow Home Assistant",
-        "en": "English",
-        "cs": "Čeština"
+        "follow": "Follow Home Assistant"
       }
     }
   }

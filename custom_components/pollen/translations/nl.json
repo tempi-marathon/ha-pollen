@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Pollen",
+        "description": "Pollenvoorspellingen van Open-Meteo (CAMS Europa). Kies een locatie in Europa.",
+        "data": {
+          "name": "Naam",
+          "latitude": "Breedtegraad",
+          "longitude": "Lengtegraad"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan Open-Meteo niet bereiken. Controleer je internetverbinding en probeer het opnieuw.",
+      "out_of_coverage": "Geen pollengegevens voor deze locatie. De pollenvoorspelling van Open-Meteo (CAMS) dekt alleen Europa."
+    },
+    "abort": {
+      "already_configured": "Deze locatie is al ingesteld."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overall": {
+        "name": "Totaal",
+        "state": {
+          "none": "Geen",
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "alder": {
+        "name": "Els"
+      },
+      "birch": {
+        "name": "Berk"
+      },
+      "grass": {
+        "name": "Gras"
+      },
+      "mugwort": {
+        "name": "Bijvoet"
+      },
+      "olive": {
+        "name": "Olijfboom"
+      },
+      "ragweed": {
+        "name": "Ambrosia"
+      },
+      "last_fetch": {
+        "name": "Laatst opgehaald"
+      },
+      "data_time": {
+        "name": "Gegevenstijd"
+      },
+      "last_error": {
+        "name": "Laatste fout"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Vernieuwen"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pollenopties",
+        "description": "Taal voor entiteitsnamen en de gelokaliseerde niveau- en soortattributen. Entiteits-ID's en statussen worden niet beïnvloed.",
+        "data": {
+          "language": "Taal"
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "follow": "Volg Home Assistant"
+      }
+    }
+  }
+}

@@ -19,8 +19,14 @@ CONF_NAME: Final = "name"
 CONF_LANGUAGE: Final = "language"
 
 LANGUAGE_FOLLOW: Final = "follow"
-# Languages with a shipped translations/<code>.json file.
-SUPPORTED_LANGUAGES: Final[tuple[str, ...]] = ("en", "cs")
+# Languages with a shipped translations/<code>.json file, by native name.
+# Adding a language needs only a new translation file and an entry here.
+LANGUAGE_NAMES: Final[dict[str, str]] = {
+    "en": "English",
+    "cs": "Čeština",
+    "nl": "Nederlands",
+}
+SUPPORTED_LANGUAGES: Final[tuple[str, ...]] = tuple(LANGUAGE_NAMES)
 
 UPDATE_INTERVAL: Final = timedelta(minutes=60)
 FORECAST_DAYS: Final = 4
