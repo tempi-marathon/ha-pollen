@@ -3,32 +3,24 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
-from .const import CONF_LANGUAGE, DOMAIN, OVERALL_SPECIES
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.translation import async_get_translations
+
+from .const import CONF_LANGUAGE, CONFIG_VERSION, DOMAIN, OVERALL_SPECIES
+from .coordinator import PollenConfigEntry, PollenCoordinator
 from .localization import effective_language, merge_with_fallback, override_names
-
-if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
-    from homeassistant.const import Platform
-    from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
-
-def _platforms() -> list[Platform]:
-    from homeassistant.const import Platform
-
-    return [Platform.SENSOR, Platform.BUTTON]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: PollenConfigEntry) -> bool:
     """Set up Pollen from a config entry."""
-    from homeassistant.helpers.aiohttp_client import async_get_clientsession
-    from homeassistant.helpers.translation import async_get_translations
-
-    from .coordinator import PollenCoordinator
-
     session = async_get_clientsession(hass)
     coordinator = PollenCoordinator(hass, entry, session)
     await coordinator.async_config_entry_first_refresh()
@@ -45,24 +37,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         translations = merge_with_fallback(translations, english)
     coordinator.translations = translations
 
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = coordinator
+    entry.runtime_data = coordinator
 
-    await hass.config_entries.async_forward_entry_setups(entry, _platforms())
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
 
-async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _async_options_updated(hass: HomeAssistant, entry: PollenConfigEntry) -> None:
     """Reload the entry so a changed language option takes effect."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: PollenConfigEntry) -> bool:
     """Migrate config entry to the latest version."""
-    if entry.version < 2:
-        from homeassistant.helpers import entity_registry as er
+    if entry.version > CONFIG_VERSION:
+        # Entry written by a newer release (downgrade): do not guess.
+        _LOGGER.error(
+            "Config entry version %s is newer than supported version %s",
+            entry.version,
+            CONFIG_VERSION,
+        )
+        return False
 
+    if entry.version < CONFIG_VERSION:
         registry = er.async_get(hass)
         unique_id = f"{entry.entry_id}_{OVERALL_SPECIES}"
         entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
@@ -75,14 +73,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     entity_id,
                 )
 
-        hass.config_entries.async_update_entry(entry, version=2)
+        hass.config_entries.async_update_entry(entry, version=CONFIG_VERSION)
 
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: PollenConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, _platforms())
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
-    return unload_ok
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -22,9 +23,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_LANGUAGE,
-    CONF_LATITUDE,
-    CONF_LONGITUDE,
-    CONF_NAME,
+    CONFIG_VERSION,
     DOMAIN,
 )
 from .localization import language_options, normalize_language
@@ -34,7 +33,7 @@ from .open_meteo import OpenMeteoError, OutOfCoverageError, fetch_pollen
 class PollenConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Pollen."""
 
-    VERSION = 2
+    VERSION = CONFIG_VERSION
 
     @staticmethod
     @callback
@@ -81,7 +80,12 @@ class PollenConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_LONGITUDE, default=hass_lon): cv.longitude,
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        # HA >= 2026.10 types schemas as probatio (a voluptuous-compatible shim).
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,  # type: ignore[arg-type]
+            errors=errors,
+        )
 
 
 class PollenOptionsFlow(OptionsFlow):
@@ -111,4 +115,7 @@ class PollenOptionsFlow(OptionsFlow):
                 )
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema,  # type: ignore[arg-type]
+        )

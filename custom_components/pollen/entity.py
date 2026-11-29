@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_NAME
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, CONF_NAME, DOMAIN
+from .const import ATTRIBUTION, DOMAIN
 from .coordinator import PollenCoordinator
 from .localization import entity_name
 
@@ -39,6 +40,7 @@ class PollenEntity(CoordinatorEntity[PollenCoordinator]):
         super().__init__(coordinator)
         self._entry = entry
         self._platform = platform
+        self._translation_key = translation_key
         self._attr_translation_key = translation_key
         self._attr_device_info = pollen_device_info(entry)
 
@@ -54,7 +56,7 @@ class PollenEntity(CoordinatorEntity[PollenCoordinator]):
         if not self.coordinator.override_names:
             return
         name = entity_name(
-            self.coordinator.translations, self._platform, self._attr_translation_key
+            self.coordinator.translations, self._platform, self._translation_key
         )
         if name is not None:
             self._attr_name = name

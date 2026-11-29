@@ -21,6 +21,8 @@ v1 uses the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-qual
 
 ## Install
 
+Requires **Home Assistant 2024.6.0 or newer**.
+
 On **Home Assistant 2026.11 or newer**, install and updates are under **Settings → Marketplace**.
 
 [![Open Pollen in the Home Assistant Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tempi-marathon&repository=ha-pollen&category=integration)
@@ -80,11 +82,29 @@ By default everything follows the Home Assistant language. Under **Configure** y
 
 [Veðurkort Weather Card](https://github.com/tempi-marathon/vedurkort-weather-card) can show a pollen chip/detail sheet by pointing `pollen_device` at this integration’s device.
 
+## Privacy
+
+The integration needs no account or API key. Every hour it sends one request to Open-Meteo containing your configured latitude and longitude **rounded to two decimals (about 1 km)** — no name, no identifiers. Your exact coordinates stay in your Home Assistant configuration. Error messages shown in the *Last error* diagnostic sensor never contain the request URL or coordinates.
+
 ## Attribution
 
 Data provided by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.
 
 The HACS / Home Assistant brand icon (`custom_components/pollen/brand/icon.png`) is a static export of the **pollen-grass** icon from [Meteocons](https://meteocons.com/) by [Bas Milius](https://github.com/basmilius/meteocons) (MIT).
+
+## Development
+
+The tests run against a real Home Assistant instance via `pytest-homeassistant-custom-component`, which needs **Python 3.14.2 or newer** (shipped code stays Python 3.12-compatible).
+
+```bash
+python3.14 -m venv .venv && . .venv/bin/activate
+pip install --require-hashes -r requirements_test.txt
+ruff check custom_components tests && ruff format --check custom_components tests
+mypy
+pytest            # coverage gate (85%) is enforced from pyproject.toml
+```
+
+`requirements_test.txt` is generated and hash-pinned: edit `requirements_test.in`, then run `uv pip compile requirements_test.in --python-version 3.14.2 --generate-hashes -o requirements_test.txt`. `tests/fixtures/generate_contract.py` regenerates the entity/attribute contract baseline from the pre-hardening release (only needed if the documented contract changes on purpose).
 
 ## Donate
 

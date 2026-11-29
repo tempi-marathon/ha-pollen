@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 
 def parse_generated_at(
@@ -22,7 +22,12 @@ def parse_generated_at(
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone(timedelta(seconds=utc_offset_seconds)))
+        try:
+            tz = timezone(timedelta(seconds=utc_offset_seconds))
+        except (ValueError, OverflowError):
+            # Offsets must be strictly within +-24h; treat nonsense as UTC.
+            tz = UTC
+        parsed = parsed.replace(tzinfo=tz)
     return parsed
 
 
