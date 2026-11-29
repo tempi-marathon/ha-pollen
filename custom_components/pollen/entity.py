@@ -8,6 +8,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ATTRIBUTION, CONF_NAME, DOMAIN
 from .coordinator import PollenCoordinator
+from .localization import entity_name
 
 
 def pollen_device_info(entry: ConfigEntry) -> DeviceInfo:
@@ -32,7 +33,28 @@ class PollenEntity(CoordinatorEntity[PollenCoordinator]):
         self,
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
+        platform: str,
+        translation_key: str,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
+        self._platform = platform
+        self._attr_translation_key = translation_key
         self._attr_device_info = pollen_device_info(entry)
+
+    async def async_added_to_hass(self) -> None:
+        """Apply the chosen display language once the entity ID exists.
+
+        The name is set after registration on purpose: entity IDs are derived
+        from the Home Assistant language, only the displayed name follows the
+        integration language option. A name customised in the entity registry
+        still takes precedence.
+        """
+        await super().async_added_to_hass()
+        if not self.coordinator.override_names:
+            return
+        name = entity_name(
+            self.coordinator.translations, self._platform, self._attr_translation_key
+        )
+        if name is not None:
+            self._attr_name = name

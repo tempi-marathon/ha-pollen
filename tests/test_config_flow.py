@@ -58,3 +58,23 @@ async def test_config_flow_step_branches_match_mapping() -> None:
     assert await run(OutOfCoverageError("x")) == "out_of_coverage"
     assert await run(OpenMeteoError("y")) == "cannot_connect"
     assert await run(object()) is None
+
+
+def test_options_language_default_is_follow() -> None:
+    """Mirror PollenOptionsFlow: absent option shows ``follow``."""
+    from custom_components.pollen.localization import normalize_language
+
+    assert normalize_language({}.get("language")) == "follow"
+
+
+def test_options_language_round_trip() -> None:
+    from custom_components.pollen.localization import normalize_language
+
+    assert normalize_language("cs") == "cs"
+    assert normalize_language("follow") == "follow"
+
+
+def test_options_unsupported_stored_value_falls_back_to_follow() -> None:
+    from custom_components.pollen.localization import normalize_language
+
+    assert normalize_language("de") == "follow"

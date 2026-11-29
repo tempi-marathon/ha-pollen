@@ -37,9 +37,8 @@ class PollenRefreshButton(PollenEntity, ButtonEntity):
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, "button", REFRESH)
         self._attr_unique_id = f"{entry.entry_id}_{REFRESH}"
-        self._attr_translation_key = REFRESH
 
     @property
     def available(self) -> bool:

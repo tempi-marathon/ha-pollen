@@ -21,7 +21,15 @@
   },
   "entity": {
     "sensor": {
-      "overall": { "name": "Overall" },
+      "overall": {
+        "name": "Overall",
+        "state": {
+          "none": "None",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
       "alder": { "name": "Alder" },
       "birch": { "name": "Birch" },
       "grass": { "name": "Grass" },
@@ -34,6 +42,26 @@
     },
     "button": {
       "refresh": { "name": "Refresh" }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pollen options",
+        "description": "Language for entity names and the localized level and species attributes. Entity IDs and states are not affected.",
+        "data": {
+          "language": "Language"
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "follow": "Follow Home Assistant",
+        "en": "English",
+        "cs": "Čeština"
+      }
     }
   }
 }

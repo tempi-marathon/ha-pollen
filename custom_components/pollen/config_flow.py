@@ -5,11 +5,31 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
-from .const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME, DOMAIN
+from .const import (
+    CONF_LANGUAGE,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
+    CONF_NAME,
+    DOMAIN,
+    LANGUAGE_FOLLOW,
+    SUPPORTED_LANGUAGES,
+)
+from .localization import normalize_language
 from .open_meteo import OpenMeteoError, OutOfCoverageError, fetch_pollen
 
 
@@ -17,6 +37,12 @@ class PollenConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Pollen."""
 
     VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> PollenOptionsFlow:
+        """Return the options flow handler."""
+        return PollenOptionsFlow(config_entry)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -58,3 +84,33 @@ class PollenConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+
+class PollenOptionsFlow(OptionsFlow):
+    """Options: display language for entity names and localized attributes."""
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        self._entry = config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose the display language."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_LANGUAGE: normalize_language(user_input[CONF_LANGUAGE])}
+            )
+
+        current = normalize_language(self._entry.options.get(CONF_LANGUAGE))
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_LANGUAGE, default=current): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[LANGUAGE_FOLLOW, *SUPPORTED_LANGUAGES],
+                        mode=SelectSelectorMode.DROPDOWN,
+                        translation_key=CONF_LANGUAGE,
+                    )
+                )
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

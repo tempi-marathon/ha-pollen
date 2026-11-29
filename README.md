@@ -16,6 +16,7 @@ v1 uses the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-qual
 - Full hourly forecast (~4 days) and daily peaks on every sensor as attributes
 - Diagnostic entities (disabled by default): last fetch, provider data time, last error, and a refresh button
 - Config flow with location (defaults to Home Assistant home)
+- Optional display language (Configure → Language): show entity names and localized level / species attributes in Czech or English regardless of the Home Assistant language
 - Refuses setup outside CAMS coverage (all pollen fields `null`)
 
 ## Install
@@ -42,7 +43,7 @@ One device per config entry. Seven primary sensors plus four diagnostic entities
 
 | Entity (typical) | Name | State | Attributes |
 | --- | --- | --- | --- |
-| `sensor.pollen_overall` | Overall | `none` / `low` / `medium` / `high` | `provider`, `species`, `unit`, `level`, `level_label`, `dominant_species`, `forecast_hourly`, `forecast_daily`, `attribution` |
+| `sensor.pollen_overall` | Overall | `none` / `low` / `medium` / `high` | `provider`, `species`, `unit`, `level`, `level_label`, `level_localized`, `dominant_species`, `dominant_species_localized`, `forecast_hourly`, `forecast_daily`, `attribution` |
 | `sensor.pollen_alder` | Alder | grains/m³ | `provider`, `species`, `unit`, `level`, `level_label`, `forecast_hourly`, `forecast_daily`, `attribution` |
 | `sensor.pollen_birch` | Birch | grains/m³ | same as alder |
 | `sensor.pollen_grass` | Grass | grains/m³ | same as alder |
@@ -61,9 +62,19 @@ Attribute contract (provider-neutral for a future US source):
 - `unit` — `level` (overall) or `grains_m3` (species)
 - `level` / `level_label` — `0\|1\|2\|3` and `none\|low\|medium\|high` (midpoint between onset and peak → medium)
 - `dominant_species` — overall only; highest active species key, or `null` when none
+- `level_localized` / `dominant_species_localized` — overall only; the level and dominant species translated into the display language (see below), or `null` when there is no level / no dominant species
 - `forecast_hourly` — `[{ "t": "<iso>", "value": number\|null }, …]` full horizon (~4 days). Overall forecast values are **max grains/m³ across species**, not max severity (species thresholds differ).
 - `forecast_daily` — `[{ "date": "YYYY-MM-DD", "value": number }, …]` daily peaks (overall: max grains across species, same as hourly)
 - `attribution` — Open-Meteo / CAMS credit string
+
+## Display language
+
+By default everything follows the Home Assistant language. Under **Configure** you can pick *English* or *Čeština* instead:
+
+- Entity **names** are shown in the chosen language.
+- `level_localized` and `dominant_species_localized` on the Overall sensor hold the translated level and species names. Raw values never change: the state and `level_label` / `dominant_species` stay `none|low|medium|high` and species keys, and entity IDs always come from the Home Assistant language, so automations keep working. Naming rule: raw values keep their names, translated ones end in `_localized`.
+- The Overall sensor's state text itself is shown in the Home Assistant language; to display it in another language, show `level_localized` on your dashboard.
+- The entity settings page may still show the Home Assistant-language name. A name you set yourself is never overwritten.
 
 ## Works with Veðurkort
 

@@ -17,12 +17,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     ATTR_DOMINANT_SPECIES,
+    ATTR_DOMINANT_SPECIES_LOCALIZED,
     ATTR_FORECAST_DAILY,
     ATTR_FORECAST_HOURLY,
     ATTR_IN_COVERAGE,
     ATTR_LATITUDE,
     ATTR_LEVEL,
     ATTR_LEVEL_LABEL,
+    ATTR_LEVEL_LOCALIZED,
     ATTR_LONGITUDE,
     ATTR_PROVIDER,
     ATTR_SPECIES,
@@ -38,6 +40,7 @@ from .const import (
 from .coordinator import PollenCoordinator
 from .entity import PollenEntity
 from .levels import LEVEL_LABELS
+from .localization import level_localized, species_localized
 from .models import DailyPeak, ForecastPoint, SpeciesReading
 from .times import parse_generated_at
 
@@ -75,6 +78,14 @@ class PollenBaseSensor(PollenEntity, SensorEntity):
 
     _attr_icon = "mdi:flower-pollen"
 
+    def __init__(
+        self,
+        coordinator: PollenCoordinator,
+        entry: ConfigEntry,
+        translation_key: str,
+    ) -> None:
+        super().__init__(coordinator, entry, "sensor", translation_key)
+
 
 class PollenSpeciesSensor(PollenBaseSensor):
     """Current grains/m³ for one pollen species."""
@@ -88,10 +99,9 @@ class PollenSpeciesSensor(PollenBaseSensor):
         entry: ConfigEntry,
         species: str,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, species)
         self._species = species
         self._attr_unique_id = f"{entry.entry_id}_{species}"
-        self._attr_translation_key = species
 
     def _reading(self) -> SpeciesReading | None:
         return self.coordinator.data.readings.get(self._species)
@@ -134,9 +144,8 @@ class PollenOverallSensor(PollenBaseSensor):
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, OVERALL_SPECIES)
         self._attr_unique_id = f"{entry.entry_id}_{OVERALL_SPECIES}"
-        self._attr_translation_key = OVERALL_SPECIES
 
     @property
     def native_value(self) -> str | None:
@@ -151,7 +160,13 @@ class PollenOverallSensor(PollenBaseSensor):
             ATTR_UNIT: "level",
             ATTR_LEVEL: data.overall_level,
             ATTR_LEVEL_LABEL: data.overall_level_label,
+            ATTR_LEVEL_LOCALIZED: level_localized(
+                self.coordinator.translations, data.overall_level_label
+            ),
             ATTR_DOMINANT_SPECIES: data.dominant_species,
+            ATTR_DOMINANT_SPECIES_LOCALIZED: species_localized(
+                self.coordinator.translations, data.dominant_species
+            ),
             ATTR_FORECAST_HOURLY: _hourly_attr(data.overall_hourly()),
             ATTR_FORECAST_DAILY: _daily_attr(data.overall_daily()),
             "attribution": ATTRIBUTION,
@@ -171,9 +186,8 @@ class PollenLastFetchSensor(PollenBaseSensor):
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, LAST_FETCH)
         self._attr_unique_id = f"{entry.entry_id}_{LAST_FETCH}"
-        self._attr_translation_key = LAST_FETCH
 
     @property
     def available(self) -> bool:
@@ -210,9 +224,8 @@ class PollenDataTimeSensor(PollenBaseSensor):
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, DATA_TIME)
         self._attr_unique_id = f"{entry.entry_id}_{DATA_TIME}"
-        self._attr_translation_key = DATA_TIME
 
     @property
     def available(self) -> bool:
@@ -239,9 +252,8 @@ class PollenLastErrorSensor(PollenBaseSensor):
         coordinator: PollenCoordinator,
         entry: ConfigEntry,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, LAST_ERROR)
         self._attr_unique_id = f"{entry.entry_id}_{LAST_ERROR}"
-        self._attr_translation_key = LAST_ERROR
 
     @property
     def available(self) -> bool:
