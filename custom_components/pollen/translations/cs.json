@@ -68,7 +68,7 @@
     "step": {
       "init": {
         "title": "Možnosti pylu",
-        "description": "Jazyk názvů entit a lokalizovaných atributů úrovně a druhu. ID entit a stavy se nemění.",
+        "description": "Jazyk názvů entit a lokalizovaných atributů úrovně a druhu. Ve výchozím nastavení se názvy řídí systémovým jazykem Home Assistantu, který se může lišit od jazyka vašeho profilu. ID entit a stavy se nemění.",
         "data": {
           "language": "Jazyk"
         }
@@ -78,7 +78,7 @@
   "selector": {
     "language": {
       "options": {
-        "follow": "Podle Home Assistantu"
+        "follow": "Podle systémového jazyka Home Assistantu"
       }
     }
   }
