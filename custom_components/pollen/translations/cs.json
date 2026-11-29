@@ -78,9 +78,7 @@
   "selector": {
     "language": {
       "options": {
-        "follow": "Podle Home Assistantu",
-        "en": "English",
-        "cs": "Čeština"
+        "follow": "Podle Home Assistantu"
       }
     }
   }

@@ -15,6 +15,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -27,7 +28,7 @@ from .const import (
     CONF_NAME,
     DOMAIN,
     LANGUAGE_FOLLOW,
-    SUPPORTED_LANGUAGES,
+    LANGUAGE_NAMES,
 )
 from .localization import normalize_language
 from .open_meteo import OpenMeteoError, OutOfCoverageError, fetch_pollen
@@ -106,7 +107,13 @@ class PollenOptionsFlow(OptionsFlow):
             {
                 vol.Required(CONF_LANGUAGE, default=current): SelectSelector(
                     SelectSelectorConfig(
-                        options=[LANGUAGE_FOLLOW, *SUPPORTED_LANGUAGES],
+                        options=[
+                            LANGUAGE_FOLLOW,
+                            *(
+                                SelectOptionDict(value=code, label=name)
+                                for code, name in LANGUAGE_NAMES.items()
+                            ),
+                        ],
                         mode=SelectSelectorMode.DROPDOWN,
                         translation_key=CONF_LANGUAGE,
                     )

@@ -71,6 +71,7 @@ def test_options_language_round_trip() -> None:
     from custom_components.pollen.localization import normalize_language
 
     assert normalize_language("cs") == "cs"
+    assert normalize_language("nl") == "nl"
     assert normalize_language("follow") == "follow"
 
 

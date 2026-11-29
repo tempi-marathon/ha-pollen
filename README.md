@@ -16,7 +16,7 @@ v1 uses the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-qual
 - Full hourly forecast (~4 days) and daily peaks on every sensor as attributes
 - Diagnostic entities (disabled by default): last fetch, provider data time, last error, and a refresh button
 - Config flow with location (defaults to Home Assistant home)
-- Optional display language (Configure → Language): show entity names and localized level / species attributes in Czech or English regardless of the Home Assistant language
+- Optional display language (Configure → Language): show entity names and localized level / species attributes in Czech, Dutch or English regardless of the Home Assistant language
 - Refuses setup outside CAMS coverage (all pollen fields `null`)
 
 ## Install
@@ -69,7 +69,7 @@ Attribute contract (provider-neutral for a future US source):
 
 ## Display language
 
-By default everything follows the Home Assistant language. Under **Configure** you can pick *English* or *Čeština* instead:
+By default everything follows the Home Assistant language. Under **Configure** you can pick *English*, *Čeština* or *Nederlands* instead:
 
 - Entity **names** are shown in the chosen language.
 - `level_localized` and `dominant_species_localized` on the Overall sensor hold the translated level and species names. Raw values never change: the state and `level_label` / `dominant_species` stay `none|low|medium|high` and species keys, and entity IDs always come from the Home Assistant language, so automations keep working. Naming rule: raw values keep their names, translated ones end in `_localized`.
