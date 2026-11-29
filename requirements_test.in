@@ -1,0 +1,6 @@
+# Direct development/test dependencies. Compile with:
+#   uv pip compile requirements_test.in --python-version 3.14.2 --generate-hashes -o requirements_test.txt
+pytest-homeassistant-custom-component==0.13.375
+pytest-cov
+ruff
+mypy

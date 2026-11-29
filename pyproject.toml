@@ -4,16 +4,41 @@ src = ["custom_components", "tests"]
 
 [tool.ruff.lint]
 select = [
-  "E",   # pycodestyle errors
-  "F",   # pyflakes
-  "I",   # isort
-  "UP",  # pyupgrade
-  "B",   # bugbear
-  "SIM", # simplify
+  "E",     # pycodestyle errors
+  "F",     # pyflakes
+  "I",     # isort
+  "UP",    # pyupgrade
+  "B",     # bugbear
+  "SIM",   # simplify
+  "S",     # bandit-style security checks
+  "ASYNC", # async correctness
+  "RUF",   # ruff-specific
+  "PL",    # pylint
 ]
 ignore = [
   "SIM114",  # combining if/elif with or hurts readability for tie-breaks
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["B011"]
+"tests/**" = [
+  "B011",
+  "S101",    # asserts are how pytest tests work
+  "PLR2004", # magic values are fine in assertions
+  "PLR0913", # fixtures/tests take many arguments
+  "PLR0917", # ...including positional ones (pytest injects by name)
+]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["custom_components/pollen"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = false  # ignores below target HA types that differ across versions
+no_implicit_optional = true
+
+[tool.coverage.run]
+source = ["custom_components/pollen"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true

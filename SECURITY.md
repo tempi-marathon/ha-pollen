@@ -32,4 +32,11 @@ Out of scope: Home Assistant core, HACS, the Marketplace, and Open-Meteo / CAMS 
 
 ## Distribution integrity
 
-HACS and the Marketplace install the integration source from this repository (no separate frontend bundle). Tag releases from a clean `main` after CI (hassfest, HACS validate, pytest) has passed, and prefer SHA-pinned GitHub Actions.
+HACS and the Marketplace install the integration source from this repository (no separate frontend bundle). Releases are built by the `Release` workflow:
+
+- The release tag is validated against a strict version pattern before it is used anywhere, and untrusted text never reaches a shell.
+- `pollen.zip` is built from the tagged commit (the tag must exist before the release is created), is byte-for-byte reproducible, and is published with a SHA-256 checksum and a GitHub build-provenance attestation (`gh attestation verify pollen.zip --repo tempi-marathon/ha-pollen`).
+- A published `pollen.zip` is never overwritten.
+- Every GitHub Action is pinned to a full commit SHA (kept current by Dependabot), and test/CI Python dependencies are installed from a hash-pinned lock file (`requirements_test.txt`, compiled from `requirements_test.in`).
+
+Tag releases from a clean `main` after CI (hassfest, HACS validate, ruff, mypy, pytest) has passed.
