@@ -24,7 +24,7 @@ def language_options() -> list[dict[str, str]]:
     is replaced by its translation in the frontend.
     """
     return [
-        {"value": LANGUAGE_FOLLOW, "label": "Follow Home Assistant"},
+        {"value": LANGUAGE_FOLLOW, "label": "Follow Home Assistant system language"},
         *({"value": code, "label": name} for code, name in LANGUAGE_NAMES.items()),
     ]
 

@@ -68,7 +68,7 @@
     "step": {
       "init": {
         "title": "Pollenopties",
-        "description": "Taal voor entiteitsnamen en de gelokaliseerde niveau- en soortattributen. Entiteits-ID's en statussen worden niet beïnvloed.",
+        "description": "Taal voor entiteitsnamen en de gelokaliseerde niveau- en soortattributen. Standaard volgen de namen de systeemtaal van Home Assistant, die kan afwijken van je eigen profieltaal. Entiteits-ID's en statussen worden niet beïnvloed.",
         "data": {
           "language": "Taal"
         }
@@ -78,7 +78,7 @@
   "selector": {
     "language": {
       "options": {
-        "follow": "Volg Home Assistant"
+        "follow": "Volg systeemtaal van Home Assistant"
       }
     }
   }

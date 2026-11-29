@@ -48,7 +48,7 @@
     "step": {
       "init": {
         "title": "Pollen options",
-        "description": "Language for entity names and the localized level and species attributes. Entity IDs and states are not affected.",
+        "description": "Language for entity names and the localized level and species attributes. By default names follow the Home Assistant system language, which can differ from your own profile language. Entity IDs and states are not affected.",
         "data": {
           "language": "Language"
         }
@@ -58,7 +58,7 @@
   "selector": {
     "language": {
       "options": {
-        "follow": "Follow Home Assistant"
+        "follow": "Follow Home Assistant system language"
       }
     }
   }
