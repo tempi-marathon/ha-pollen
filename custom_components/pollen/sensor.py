@@ -10,7 +10,6 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -31,13 +30,12 @@ from .const import (
     ATTR_UNIT,
     ATTRIBUTION,
     DATA_TIME,
-    DOMAIN,
     LAST_ERROR,
     LAST_FETCH,
     OVERALL_SPECIES,
     UNIT_OF_MEASUREMENT_GRAINS,
 )
-from .coordinator import PollenCoordinator
+from .coordinator import PollenConfigEntry, PollenCoordinator
 from .entity import PollenEntity
 from .levels import LEVEL_LABELS
 from .localization import level_localized, species_localized
@@ -49,11 +47,11 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: PollenConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Pollen sensors from a config entry."""
-    coordinator: PollenCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     entities: list[SensorEntity] = [
         PollenOverallSensor(coordinator, entry),
         PollenLastFetchSensor(coordinator, entry),
@@ -76,19 +74,24 @@ def _daily_attr(peaks: tuple[DailyPeak, ...]) -> list[dict[str, Any]]:
 class PollenBaseSensor(PollenEntity, SensorEntity):
     """Shared base for pollen sensors."""
 
-    _attr_icon = "mdi:flower-pollen"
-
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
         translation_key: str,
     ) -> None:
         super().__init__(coordinator, entry, "sensor", translation_key)
 
 
+# Forecast lists are large and change every hour; keep them on the live state
+# (cards/automations) but out of the recorder database.
+_FORECAST_UNRECORDED = frozenset({ATTR_FORECAST_HOURLY, ATTR_FORECAST_DAILY})
+
+
 class PollenSpeciesSensor(PollenBaseSensor):
     """Current grains/m³ for one pollen species."""
+
+    _unrecorded_attributes = _FORECAST_UNRECORDED
 
     _attr_native_unit_of_measurement = UNIT_OF_MEASUREMENT_GRAINS
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -96,7 +99,7 @@ class PollenSpeciesSensor(PollenBaseSensor):
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
         species: str,
     ) -> None:
         super().__init__(coordinator, entry, species)
@@ -135,16 +138,18 @@ class PollenSpeciesSensor(PollenBaseSensor):
 class PollenOverallSensor(PollenBaseSensor):
     """Overall pollen level (none / low / medium / high) for the location."""
 
+    _unrecorded_attributes = _FORECAST_UNRECORDED
+
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(LEVEL_LABELS.values())
     _attr_entity_registry_enabled_default = True
 
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
     ) -> None:
         super().__init__(coordinator, entry, OVERALL_SPECIES)
+        self._attr_options = list(LEVEL_LABELS.values())
         self._attr_unique_id = f"{entry.entry_id}_{OVERALL_SPECIES}"
 
     @property
@@ -179,12 +184,11 @@ class PollenLastFetchSensor(PollenBaseSensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
-    _attr_icon = "mdi:clock-check"
 
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
     ) -> None:
         super().__init__(coordinator, entry, LAST_FETCH)
         self._attr_unique_id = f"{entry.entry_id}_{LAST_FETCH}"
@@ -199,10 +203,8 @@ class PollenLastFetchSensor(PollenBaseSensor):
         return self.coordinator.last_update_success_time
 
     @property
-    def extra_state_attributes(self) -> dict[str, Any] | None:
+    def extra_state_attributes(self) -> dict[str, Any]:
         data = self.coordinator.data
-        if data is None:
-            return None
         return {
             ATTR_PROVIDER: data.provider,
             ATTR_LATITUDE: data.latitude,
@@ -217,12 +219,11 @@ class PollenDataTimeSensor(PollenBaseSensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
-    _attr_icon = "mdi:clock-outline"
 
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
     ) -> None:
         super().__init__(coordinator, entry, DATA_TIME)
         self._attr_unique_id = f"{entry.entry_id}_{DATA_TIME}"
@@ -234,10 +235,7 @@ class PollenDataTimeSensor(PollenBaseSensor):
 
     @property
     def native_value(self) -> datetime | None:
-        data = self.coordinator.data
-        if data is None:
-            return None
-        return parse_generated_at(data.generated_at)
+        return parse_generated_at(self.coordinator.data.generated_at)
 
 
 class PollenLastErrorSensor(PollenBaseSensor):
@@ -245,12 +243,11 @@ class PollenLastErrorSensor(PollenBaseSensor):
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
-    _attr_icon = "mdi:alert-circle-outline"
 
     def __init__(
         self,
         coordinator: PollenCoordinator,
-        entry: ConfigEntry,
+        entry: PollenConfigEntry,
     ) -> None:
         super().__init__(coordinator, entry, LAST_ERROR)
         self._attr_unique_id = f"{entry.entry_id}_{LAST_ERROR}"

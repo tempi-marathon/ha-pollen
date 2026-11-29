@@ -1,0 +1,291 @@
+{
+  "01JTESTPOLLENENTRY0000000_alder": {
+    "entity_id": "sensor.pollen_alder",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "alder",
+    "state": "0.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 0.0
+        }
+      },
+      "friendly_name": "Pollen Alder",
+      "level": 0,
+      "level_label": "none",
+      "provider": "open_meteo",
+      "species": "alder",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_birch": {
+    "entity_id": "sensor.pollen_birch",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "birch",
+    "state": "25.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 1.0
+        }
+      },
+      "friendly_name": "Pollen Birch",
+      "level": 1,
+      "level_label": "low",
+      "provider": "open_meteo",
+      "species": "birch",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_data_time": {
+    "entity_id": "sensor.pollen_data_time",
+    "domain": "sensor",
+    "disabled_by": "integration",
+    "entity_category": "diagnostic",
+    "device_class": "timestamp",
+    "unit": null,
+    "translation_key": "data_time"
+  },
+  "01JTESTPOLLENENTRY0000000_grass": {
+    "entity_id": "sensor.pollen_grass",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "grass",
+    "state": "4.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 2.0
+        }
+      },
+      "friendly_name": "Pollen Grass",
+      "level": 1,
+      "level_label": "low",
+      "provider": "open_meteo",
+      "species": "grass",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_last_error": {
+    "entity_id": "sensor.pollen_last_error",
+    "domain": "sensor",
+    "disabled_by": "integration",
+    "entity_category": "diagnostic",
+    "device_class": null,
+    "unit": null,
+    "translation_key": "last_error"
+  },
+  "01JTESTPOLLENENTRY0000000_last_fetch": {
+    "entity_id": "sensor.pollen_last_fetch",
+    "domain": "sensor",
+    "disabled_by": "integration",
+    "entity_category": "diagnostic",
+    "device_class": "timestamp",
+    "unit": null,
+    "translation_key": "last_fetch"
+  },
+  "01JTESTPOLLENENTRY0000000_mugwort": {
+    "entity_id": "sensor.pollen_mugwort",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "mugwort",
+    "state": "0.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 3.0
+        }
+      },
+      "friendly_name": "Pollen Mugwort",
+      "level": 0,
+      "level_label": "none",
+      "provider": "open_meteo",
+      "species": "mugwort",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_olive": {
+    "entity_id": "sensor.pollen_olive",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "olive",
+    "state": "0.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 4.0
+        }
+      },
+      "friendly_name": "Pollen Olive",
+      "level": 0,
+      "level_label": "none",
+      "provider": "open_meteo",
+      "species": "olive",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_overall": {
+    "entity_id": "sensor.pollen_overall",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": "enum",
+    "unit": null,
+    "translation_key": "overall",
+    "state": "low",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "device_class": "enum",
+      "dominant_species": "birch",
+      "dominant_species_localized": "Birch",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 5.0
+        }
+      },
+      "friendly_name": "Pollen Overall",
+      "level": 1,
+      "level_label": "low",
+      "level_localized": "Low",
+      "options": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ],
+      "provider": "open_meteo",
+      "species": "overall",
+      "unit": "level"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_ragweed": {
+    "entity_id": "sensor.pollen_ragweed",
+    "domain": "sensor",
+    "disabled_by": null,
+    "entity_category": null,
+    "device_class": null,
+    "unit": "grains/m\u00b3",
+    "translation_key": "ragweed",
+    "state": "0.0",
+    "attributes": {
+      "attribution": "Data provided by Open-Meteo.com (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.",
+      "forecast_daily": {
+        "len": 4,
+        "first": {
+          "date": "2026-11-29",
+          "value": 6.0
+        }
+      },
+      "forecast_hourly": {
+        "len": 96,
+        "first": {
+          "t": "2026-11-29T00:00",
+          "value": 5.0
+        }
+      },
+      "friendly_name": "Pollen Ragweed",
+      "level": 0,
+      "level_label": "none",
+      "provider": "open_meteo",
+      "species": "ragweed",
+      "state_class": "measurement",
+      "unit": "grains_m3",
+      "unit_of_measurement": "grains/m\u00b3"
+    }
+  },
+  "01JTESTPOLLENENTRY0000000_refresh": {
+    "entity_id": "button.pollen_refresh",
+    "domain": "button",
+    "disabled_by": "integration",
+    "entity_category": "diagnostic",
+    "device_class": null,
+    "unit": null,
+    "translation_key": "refresh"
+  }
+}

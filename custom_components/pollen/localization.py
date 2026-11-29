@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TypedDict
 
 from .const import DOMAIN, LANGUAGE_FOLLOW, LANGUAGE_NAMES, SUPPORTED_LANGUAGES
 
 _PREFIX = f"component.{DOMAIN}.entity"
+
+
+class LanguageOption(TypedDict):
+    """Shape of a select-selector option (value/label)."""
+
+    value: str
+    label: str
 
 
 def normalize_language(value: object) -> str:
@@ -16,17 +24,20 @@ def normalize_language(value: object) -> str:
     return LANGUAGE_FOLLOW
 
 
-def language_options() -> list[dict[str, str]]:
+def language_options() -> list[LanguageOption]:
     """Options for the language dropdown.
 
     Every entry must be a value/label dict: Home Assistant's select selector
     rejects a list that mixes plain strings and dicts. The label of ``follow``
     is replaced by its translation in the frontend.
     """
-    return [
-        {"value": LANGUAGE_FOLLOW, "label": "Follow Home Assistant system language"},
-        *({"value": code, "label": name} for code, name in LANGUAGE_NAMES.items()),
+    options: list[LanguageOption] = [
+        {"value": LANGUAGE_FOLLOW, "label": "Follow Home Assistant system language"}
     ]
+    options.extend(
+        {"value": code, "label": name} for code, name in LANGUAGE_NAMES.items()
+    )
+    return options
 
 
 def effective_language(option: object, ha_language: str) -> str:

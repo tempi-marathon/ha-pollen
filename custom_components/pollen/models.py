@@ -64,9 +64,10 @@ class PollenSnapshot:
         out: list[ForecastPoint] = []
         for i, t in enumerate(times):
             values = [
-                r.forecast_hourly[i].value
+                value
                 for r in self.readings.values()
-                if i < len(r.forecast_hourly) and r.forecast_hourly[i].value is not None
+                if i < len(r.forecast_hourly)
+                and (value := r.forecast_hourly[i].value) is not None
             ]
             out.append(ForecastPoint(t=t, value=max(values) if values else None))
         return tuple(out)

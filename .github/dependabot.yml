@@ -1,7 +1,13 @@
 version: 2
 updates:
+  # Test dependencies: requirements_test.in (direct) compiled to the hash-pinned
+  # requirements_test.txt. The Home Assistant test harness pins its own
+  # homeassistant/pytest versions, so bumps arrive as one grouped update.
   - package-ecosystem: "pip"
     directory: "/"
+    groups:
+      test-dependencies:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

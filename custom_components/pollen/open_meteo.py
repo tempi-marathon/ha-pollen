@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
-from typing import TYPE_CHECKING, Any
+import unicodedata
+from http import HTTPStatus
+from typing import Any
+
+from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from .const import (
     API_KEYS,
@@ -18,15 +23,17 @@ from .levels import LEVEL_NONE, level_for_grains, level_label
 from .models import DailyPeak, ForecastPoint, PollenSnapshot, SpeciesReading
 from .times import generated_at_iso
 
-if TYPE_CHECKING:
-    from aiohttp import ClientSession
+COORDINATE_DECIMALS = 2
+MAX_ERROR_BYTES = 512
+MAX_REASON_CHARS = 120
+MAX_UTC_OFFSET_SECONDS = 86400
 
 
 class OpenMeteoError(Exception):
     """Raised when the Open-Meteo request fails."""
 
 
-class OutOfCoverageError(Exception):
+class OutOfCoverageError(OpenMeteoError):
     """Raised when the location has no CAMS pollen data."""
 
 
@@ -64,6 +71,71 @@ def daily_peaks(times: list[str], values: list[float | None]) -> list[DailyPeak]
     ]
 
 
+def _utc_offset(value: Any) -> int:
+    """UTC offset in seconds, or 0 when missing, non-numeric or out of range."""
+    number = _as_finite_float(value)
+    if number is None or abs(number) >= MAX_UTC_OFFSET_SECONDS:
+        return 0
+    return int(number)
+
+
+def _as_list(value: Any, what: str) -> list[Any]:
+    """A JSON array, treating absent/null as empty; anything else is an error."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise OpenMeteoError(f"Unexpected Open-Meteo response ({what})")
+    return value
+
+
+def _clean(text: str, limit: int = MAX_REASON_CHARS) -> str:
+    """Printable, single-line, length-capped text safe for state and logs."""
+    printable = "".join(
+        ch if not unicodedata.category(ch).startswith("C") else " " for ch in text
+    )
+    return " ".join(printable.split())[:limit]
+
+
+def _error_reason(raw: bytes) -> str | None:
+    """The sanitized ``reason`` of an Open-Meteo ``{"error": true}`` body, if any."""
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        return None
+    if isinstance(body, dict) and body.get("error"):
+        reason = body.get("reason")
+        if isinstance(reason, str):
+            return _clean(reason) or None
+    return None
+
+
+def _overall(readings: dict[str, SpeciesReading]) -> tuple[int, str | None]:
+    """Highest severity level and the dominant species at that level."""
+    overall_level = LEVEL_NONE
+    dominant: str | None = None
+    for species, reading in readings.items():
+        if reading.level is None:
+            continue
+        if reading.level > overall_level:
+            overall_level = reading.level
+            dominant = species
+        elif (
+            reading.level == overall_level
+            and reading.level > LEVEL_NONE
+            and reading.current is not None
+            and dominant is not None
+        ):
+            prev = readings[dominant]
+            if prev.current is None or reading.current > prev.current:
+                dominant = species
+            elif reading.current == prev.current and species < dominant:
+                # Same grains: alphabetical species key wins.
+                dominant = species
+    if overall_level == LEVEL_NONE:
+        dominant = None
+    return overall_level, dominant
+
+
 def parse_response(
     data: dict[str, Any],
     *,
@@ -82,7 +154,9 @@ def parse_response(
 
     current: dict[str, Any] = current_raw
     hourly: dict[str, Any] = hourly_raw
-    times: list[str] = list(hourly.get("time") or [])
+    times = _as_list(hourly.get("time"), "time")
+    if not all(isinstance(t, str) for t in times):
+        raise OpenMeteoError("Unexpected Open-Meteo response (time)")
 
     any_value = False
     readings: dict[str, SpeciesReading] = {}
@@ -92,7 +166,7 @@ def parse_response(
         cur = _as_finite_float(current.get(api_key))
         if cur is not None:
             any_value = True
-        series_raw = list(hourly.get(api_key) or [])
+        series_raw = _as_list(hourly.get(api_key), api_key)
         # Pad / trim to times length
         if len(series_raw) < len(times):
             series_raw = series_raw + [None] * (len(times) - len(series_raw))
@@ -123,37 +197,10 @@ def parse_response(
             "(CAMS European coverage only)."
         )
 
-    overall_level = LEVEL_NONE
-    dominant: str | None = None
-    for species, reading in readings.items():
-        if reading.level is None:
-            continue
-        if reading.level > overall_level:
-            overall_level = reading.level
-            dominant = species
-        elif (
-            reading.level == overall_level
-            and reading.level > LEVEL_NONE
-            and reading.current is not None
-            and dominant is not None
-        ):
-            prev = readings[dominant]
-            if prev.current is None or reading.current > prev.current:
-                dominant = species
-            elif reading.current == prev.current and species < dominant:
-                # Same grains: alphabetical species key wins.
-                dominant = species
-
-    if overall_level == LEVEL_NONE:
-        dominant = None
+    overall_level, dominant = _overall(readings)
 
     generated = current.get("time")
-    offset_raw = data.get("utc_offset_seconds")
-    offset = (
-        int(offset_raw)
-        if isinstance(offset_raw, (int, float)) and not isinstance(offset_raw, bool)
-        else 0
-    )
+    offset = _utc_offset(data.get("utc_offset_seconds"))
     generated_at = (
         generated_at_iso(generated, utc_offset_seconds=offset)
         if isinstance(generated, str)
@@ -180,11 +227,11 @@ async def fetch_pollen(
     longitude: float,
 ) -> PollenSnapshot:
     """Fetch and parse pollen from Open-Meteo."""
-    from aiohttp import ClientError, ClientTimeout
-
-    params = {
-        "latitude": latitude,
-        "longitude": longitude,
+    params: dict[str, str | int | float] = {
+        # ~1 km precision is plenty for the ~11 km CAMS grid; avoids sending the
+        # exact home location to a third party.
+        "latitude": round(latitude, COORDINATE_DECIMALS),
+        "longitude": round(longitude, COORDINATE_DECIMALS),
         "current": ",".join(API_KEYS),
         "hourly": ",".join(API_KEYS),
         "forecast_days": FORECAST_DAYS,
@@ -196,18 +243,27 @@ async def fetch_pollen(
             params=params,
             timeout=ClientTimeout(total=30),
         ) as resp:
-            if resp.status != 200:
-                text = await resp.text()
-                raise OpenMeteoError(f"HTTP {resp.status}: {text[:200]}")
+            if resp.status != HTTPStatus.OK:
+                reason = _error_reason(await resp.content.read(MAX_ERROR_BYTES))
+                message = f"Open-Meteo returned HTTP {resp.status}"
+                raise OpenMeteoError(f"{message}: {reason}" if reason else message)
             data = await resp.json(content_type=None)
     except TimeoutError as err:
         raise OpenMeteoError("Open-Meteo request timed out") from err
     except ClientError as err:
-        raise OpenMeteoError(f"Open-Meteo request failed: {err}") from err
+        # Only the exception class: aiohttp messages can embed the request URL.
+        raise OpenMeteoError(
+            f"Open-Meteo request failed ({type(err).__name__})"
+        ) from err
+    except ValueError as err:
+        raise OpenMeteoError("Open-Meteo returned an unreadable response") from err
 
     if not isinstance(data, dict):
         raise OpenMeteoError("Unexpected Open-Meteo response")
     if data.get("error"):
-        raise OpenMeteoError(str(data.get("reason") or "Open-Meteo error"))
+        reason = data.get("reason")
+        raise OpenMeteoError(
+            (_clean(reason) if isinstance(reason, str) else "") or "Open-Meteo error"
+        )
 
     return parse_response(data, requested_lat=latitude, requested_lon=longitude)

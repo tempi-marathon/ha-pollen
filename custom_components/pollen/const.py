@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "pollen"
+CONFIG_VERSION: Final = 2
 PROVIDER_OPEN_METEO: Final = "open_meteo"
 
 ATTRIBUTION: Final = (
@@ -13,9 +14,6 @@ ATTRIBUTION: Final = (
     "Generated using Copernicus Atmosphere Monitoring Service information."
 )
 
-CONF_LATITUDE: Final = "latitude"
-CONF_LONGITUDE: Final = "longitude"
-CONF_NAME: Final = "name"
 CONF_LANGUAGE: Final = "language"
 
 LANGUAGE_FOLLOW: Final = "follow"
@@ -43,7 +41,6 @@ SPECIES: Final[tuple[tuple[str, str, str], ...]] = (
 
 API_KEYS: Final[tuple[str, ...]] = tuple(api for api, _, _ in SPECIES)
 SPECIES_KEYS: Final[tuple[str, ...]] = tuple(key for _, key, _ in SPECIES)
-SPECIES_NAMES: Final[dict[str, str]] = {key: name for _, key, name in SPECIES}
 API_TO_SPECIES: Final[dict[str, str]] = {api: key for api, key, _ in SPECIES}
 
 UNIT_GRAINS: Final = "grains_m3"

@@ -1,0 +1,41 @@
+{
+  "entity": {
+    "sensor": {
+      "overall": {
+        "default": "mdi:flower-pollen"
+      },
+      "alder": {
+        "default": "mdi:flower-pollen"
+      },
+      "birch": {
+        "default": "mdi:flower-pollen"
+      },
+      "grass": {
+        "default": "mdi:flower-pollen"
+      },
+      "mugwort": {
+        "default": "mdi:flower-pollen"
+      },
+      "olive": {
+        "default": "mdi:flower-pollen"
+      },
+      "ragweed": {
+        "default": "mdi:flower-pollen"
+      },
+      "last_fetch": {
+        "default": "mdi:clock-check"
+      },
+      "data_time": {
+        "default": "mdi:clock-outline"
+      },
+      "last_error": {
+        "default": "mdi:alert-circle-outline"
+      }
+    },
+    "button": {
+      "refresh": {
+        "default": "mdi:refresh"
+      }
+    }
+  }
+}

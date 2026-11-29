@@ -6,15 +6,16 @@ import logging
 
 from aiohttp import ClientSession
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import (
     TimestampDataUpdateCoordinator,
     UpdateFailed,
 )
 
-from .const import CONF_LATITUDE, CONF_LONGITUDE, DOMAIN, UPDATE_INTERVAL
+from .const import DOMAIN, UPDATE_INTERVAL
 from .models import PollenSnapshot
-from .open_meteo import OpenMeteoError, OutOfCoverageError, fetch_pollen
+from .open_meteo import OpenMeteoError, fetch_pollen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,9 +65,9 @@ class PollenCoordinator(TimestampDataUpdateCoordinator[PollenSnapshot]):
     async def _async_update_data(self) -> PollenSnapshot:
         try:
             return await fetch_pollen(self._session, self.latitude, self.longitude)
-        except OutOfCoverageError as err:
-            self.last_error = str(err)
-            raise UpdateFailed(str(err)) from err
         except OpenMeteoError as err:
             self.last_error = str(err)
             raise UpdateFailed(str(err)) from err
+
+
+type PollenConfigEntry = ConfigEntry[PollenCoordinator]

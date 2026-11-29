@@ -1,81 +1,176 @@
-"""Config flow decision tests without a full Home Assistant install.
-
-Exercises the same exception → error-key mapping that
-``PollenConfigFlow.async_step_user`` uses, so CI stays free of the HA
-runtime while the branch logic stays covered.
-"""
+"""Config flow tests against a real Home Assistant instance (harness)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from custom_components.pollen.open_meteo import OpenMeteoError, OutOfCoverageError
+from custom_components.pollen.const import (
+    CONF_LANGUAGE,
+    DOMAIN,
+    LANGUAGE_NAMES,
+    OPEN_METEO_URL,
+)
+from homeassistant import config_entries
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+)
+
+from .conftest import build_payload
+
+USER_INPUT = {CONF_NAME: "Home", CONF_LATITUDE: 52.520008, CONF_LONGITUDE: 13.404954}
 
 
-def _error_key_for_fetch_exc(exc: BaseException | None) -> str | None:
-    """Mirror config_flow.async_step_user error mapping."""
-    if exc is None:
-        return None
-    if isinstance(exc, OutOfCoverageError):
-        return "out_of_coverage"
-    if isinstance(exc, OpenMeteoError):
-        return "cannot_connect"
-    raise exc
+async def _start(hass: HomeAssistant) -> dict[str, Any]:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    return result
 
 
-def test_config_flow_maps_out_of_coverage() -> None:
-    assert _error_key_for_fetch_exc(OutOfCoverageError("no data")) == "out_of_coverage"
+async def test_user_flow_creates_entry_with_full_precision(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, json=build_payload())
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Home"
+    assert result["data"] == USER_INPUT
+    assert result["result"].unique_id == "52.5200_13.4050"
 
 
-def test_config_flow_maps_open_meteo_error() -> None:
-    assert _error_key_for_fetch_exc(OpenMeteoError("boom")) == "cannot_connect"
+@pytest.mark.parametrize(
+    ("mock_kwargs", "error"),
+    [
+        ({"text": "<html>captive portal</html>"}, "cannot_connect"),
+        ({"status": 503, "text": "down"}, "cannot_connect"),
+        ({"exc": TimeoutError()}, "cannot_connect"),
+        (
+            {
+                "json": build_payload(
+                    current={}, hourly={}
+                )  # no pollen values at all: out of CAMS coverage
+            },
+            "out_of_coverage",
+        ),
+    ],
+)
+async def test_user_flow_shows_error_instead_of_crashing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_kwargs: dict[str, Any],
+    error: str,
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, **mock_kwargs)
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
 
 
-def test_config_flow_success_has_no_error_key() -> None:
-    assert _error_key_for_fetch_exc(None) is None
+async def test_user_flow_aborts_for_duplicate_location(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, json=build_payload())
+    mock_config_entry.add_to_hass(hass)
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
 
 
-def test_unique_id_format_from_coords() -> None:
-    """Unique id is lat/lon rounded to 4 decimals (same as config_flow)."""
-    lat, lon = 52.520008, 13.404954
-    unique_id = f"{lat:.4f}_{lon:.4f}"
-    assert unique_id == "52.5200_13.4050"
+async def test_nearby_locations_stay_distinct_entries(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Rounding for the provider request must not merge nearby locations."""
+    aioclient_mock.get(OPEN_METEO_URL, json=build_payload())
+    for lat, lon in ((52.5201, 13.4049), (52.5204, 13.4051)):
+        result = await _start(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_NAME: "Spot", CONF_LATITUDE: lat, CONF_LONGITUDE: lon},
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert sorted(e.unique_id for e in entries) == [
+        "52.5201_13.4049",
+        "52.5204_13.4051",
+    ]
 
 
-@pytest.mark.asyncio
-async def test_config_flow_step_branches_match_mapping() -> None:
-    """Replay the try/except structure used in async_step_user."""
-
-    async def run(fetch_result: BaseException | object) -> str | None:
-        try:
-            if isinstance(fetch_result, BaseException):
-                raise fetch_result
-        except OutOfCoverageError:
-            return "out_of_coverage"
-        except OpenMeteoError:
-            return "cannot_connect"
-        return None
-
-    assert await run(OutOfCoverageError("x")) == "out_of_coverage"
-    assert await run(OpenMeteoError("y")) == "cannot_connect"
-    assert await run(object()) is None
+# --- options flow ------------------------------------------------------------
 
 
-def test_options_language_default_is_follow() -> None:
-    """Mirror PollenOptionsFlow: absent option shows ``follow``."""
-    from custom_components.pollen.localization import normalize_language
+async def test_options_flow_lists_follow_and_all_languages(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_provider: AiohttpClientMocker,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
 
-    assert normalize_language({}.get("language")) == "follow"
+    selector = result["data_schema"].schema[CONF_LANGUAGE]
+    values = [option["value"] for option in selector.config["options"]]
+    assert values == ["follow", *LANGUAGE_NAMES]
+    assert result["data_schema"]({}) == {CONF_LANGUAGE: "follow"}
 
 
-def test_options_language_round_trip() -> None:
-    from custom_components.pollen.localization import normalize_language
+async def test_options_flow_saves_selected_language(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_provider: AiohttpClientMocker,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LANGUAGE: "cs"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.options == {CONF_LANGUAGE: "cs"}
 
-    assert normalize_language("cs") == "cs"
-    assert normalize_language("nl") == "nl"
-    assert normalize_language("follow") == "follow"
+
+async def test_options_flow_rejects_unsupported_language(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_provider: AiohttpClientMocker,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_LANGUAGE: "de"}
+        )
 
 
-def test_options_unsupported_stored_value_falls_back_to_follow() -> None:
-    from custom_components.pollen.localization import normalize_language
-
-    assert normalize_language("de") == "follow"
+async def test_options_flow_falls_back_to_follow_for_stale_stored_value(
+    hass: HomeAssistant,
+    mock_provider: AiohttpClientMocker,
+) -> None:
+    """Regression: a no-longer-shipped stored language must not break the form."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        data={CONF_NAME: "P", CONF_LATITUDE: 52.52, CONF_LONGITUDE: 13.4},
+        options={CONF_LANGUAGE: "de"},
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["data_schema"]({}) == {CONF_LANGUAGE: "follow"}

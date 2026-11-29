@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
+from aiohttp import ClientConnectionError
+from custom_components.pollen.const import OPEN_METEO_URL
 from custom_components.pollen.open_meteo import (
     OpenMeteoError,
     OutOfCoverageError,
@@ -13,6 +14,13 @@ from custom_components.pollen.open_meteo import (
     fetch_pollen,
     parse_response,
 )
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+)
+
+from .conftest import build_payload
 
 
 def _payload(
@@ -51,49 +59,6 @@ def _zero_species() -> dict[str, float]:
         "olive_pollen": 0.0,
         "ragweed_pollen": 0.0,
     }
-
-
-class _FakeResponse:
-    """Minimal aiohttp response double."""
-
-    def __init__(
-        self,
-        *,
-        status: int = 200,
-        json_data: Any = None,
-        text: str = "",
-        json_error: Exception | None = None,
-    ) -> None:
-        self.status = status
-        self._json_data = json_data
-        self._text = text
-        self._json_error = json_error
-
-    async def text(self) -> str:
-        return self._text
-
-    async def json(self, content_type: Any = None) -> Any:
-        if self._json_error is not None:
-            raise self._json_error
-        return self._json_data
-
-    async def __aenter__(self) -> _FakeResponse:
-        return self
-
-    async def __aexit__(self, *args: object) -> None:
-        return None
-
-
-class _FakeSession:
-    def __init__(self, response: _FakeResponse) -> None:
-        self._response = response
-        self.last_get: dict[str, Any] | None = None
-
-    def get(
-        self, url: str, *, params: Any = None, timeout: Any = None
-    ) -> _FakeResponse:
-        self.last_get = {"url": url, "params": params, "timeout": timeout}
-        return self._response
 
 
 def test_daily_peaks_take_max_per_day() -> None:
@@ -294,53 +259,225 @@ def test_overall_forecast_is_max_grains_not_severity() -> None:
     assert snap.overall_daily()[0].value == 90.0
 
 
-@pytest.mark.asyncio
-async def test_fetch_pollen_success() -> None:
-    times = ["2026-06-19T00:00"]
-    zeros = _zero_species()
-    body = _payload(
-        current=zeros,
-        hourly_times=times,
-        hourly={k: [0.0] for k in zeros},
+# --- malformed payloads (parser) --------------------------------------------
+
+
+def _valid(**patch: Any) -> dict[str, Any]:
+    data = build_payload()
+    data.update(patch)
+    return data
+
+
+def _parse(data: dict[str, Any]) -> Any:
+    return parse_response(data, requested_lat=52.5, requested_lon=13.4)
+
+
+@pytest.mark.parametrize(
+    "offset", [10**9, -(10**9), 86400, float("nan"), float("inf"), True, "x", None]
+)
+def test_parse_malformed_offset_falls_back_to_utc(offset: Any) -> None:
+    snap = _parse(_valid(utc_offset_seconds=offset))
+    assert snap.generated_at is not None
+    assert snap.generated_at.endswith("+00:00")
+
+
+def test_parse_valid_offset_is_applied() -> None:
+    snap = _parse(_valid(utc_offset_seconds=3600))
+    assert snap.generated_at == "2026-11-29T10:00:00+01:00"
+
+
+@pytest.mark.parametrize("times", [[1, 2], [None], 5, "abc", {"a": 1}])
+def test_parse_malformed_times_raise_provider_error(times: Any) -> None:
+    data = _valid()
+    data["hourly"]["time"] = times
+    with pytest.raises(OpenMeteoError):
+        _parse(data)
+
+
+@pytest.mark.parametrize("series", [5, "abc", {"a": 1}, True])
+def test_parse_malformed_series_raise_provider_error(series: Any) -> None:
+    data = _valid()
+    data["hourly"]["birch_pollen"] = series
+    with pytest.raises(OpenMeteoError):
+        _parse(data)
+
+
+@pytest.mark.parametrize("hourly", [[], "x", 5])
+def test_parse_malformed_hourly_container_raises(hourly: Any) -> None:
+    data = _valid()
+    data["hourly"] = hourly
+    with pytest.raises(OpenMeteoError):
+        _parse(data)
+
+
+@pytest.mark.parametrize("missing", [None, "absent"])
+def test_parse_absent_or_null_series_is_valid_and_empty(missing: Any) -> None:
+    data = _valid()
+    if missing is None:
+        data["hourly"]["olive_pollen"] = None
+    else:
+        del data["hourly"]["olive_pollen"]
+    snap = _parse(data)
+    assert snap.readings["olive"].forecast_daily == ()
+    assert len(snap.readings["olive"].forecast_hourly) == len(data["hourly"]["time"])
+
+
+# --- fetch_pollen (HTTP layer) ----------------------------------------------
+
+
+async def test_fetch_pollen_success(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, json=build_payload())
+    snap = await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+    assert snap.overall_level_label == "low"
+    assert snap.dominant_species == "birch"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"text": "<html>captive portal</html>"},
+        {"text": ""},
+        {"json": ["not", "a", "dict"]},
+        {"json": "just a string"},
+    ],
+)
+async def test_fetch_pollen_undecodable_200_is_provider_error(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, kwargs: dict[str, Any]
+) -> None:
+    if "text" in kwargs:
+        aioclient_mock.get(OPEN_METEO_URL, text=kwargs["text"])
+    else:
+        aioclient_mock.get(OPEN_METEO_URL, json=kwargs["json"])
+    with pytest.raises(OpenMeteoError):
+        await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+
+
+async def test_fetch_pollen_http_error_message_has_no_body(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(
+        OPEN_METEO_URL, status=502, text="<html>secret upstream detail</html>"
     )
-    session = _FakeSession(_FakeResponse(json_data=body))
-    snap = await fetch_pollen(session, 52.52, 13.41)  # type: ignore[arg-type]
-    assert snap.overall_level_label == "none"
-    assert session.last_get is not None
-    assert "air-quality" in session.last_get["url"]
-    timeout = session.last_get["timeout"]
-    assert timeout is not None
-    assert getattr(timeout, "total", None) == 30
+    with pytest.raises(OpenMeteoError) as err:
+        await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+    assert str(err.value) == "Open-Meteo returned HTTP 502"
 
 
-@pytest.mark.asyncio
-async def test_fetch_pollen_http_error() -> None:
-    session = _FakeSession(
-        _FakeResponse(status=503, text="service unavailable boom" * 20)
+async def test_fetch_pollen_http_error_uses_json_reason(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(
+        OPEN_METEO_URL,
+        status=400,
+        json={"error": True, "reason": "Latitude must be in range of -90 to 90"},
     )
-    with pytest.raises(OpenMeteoError, match="HTTP 503"):
-        await fetch_pollen(session, 52.52, 13.41)  # type: ignore[arg-type]
-
-
-@pytest.mark.asyncio
-async def test_fetch_pollen_timeout() -> None:
-    session = MagicMock()
-    session.get.side_effect = TimeoutError()
-    with pytest.raises(OpenMeteoError, match="timed out"):
-        await fetch_pollen(session, 52.52, 13.41)
-
-
-@pytest.mark.asyncio
-async def test_fetch_pollen_api_error_flag() -> None:
-    session = _FakeSession(
-        _FakeResponse(json_data={"error": True, "reason": "Invalid latitude"})
+    with pytest.raises(OpenMeteoError) as err:
+        await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+    assert str(err.value) == (
+        "Open-Meteo returned HTTP 400: Latitude must be in range of -90 to 90"
     )
-    with pytest.raises(OpenMeteoError, match="Invalid latitude"):
-        await fetch_pollen(session, 52.52, 13.41)  # type: ignore[arg-type]
 
 
-@pytest.mark.asyncio
-async def test_fetch_pollen_non_dict_json() -> None:
-    session = _FakeSession(_FakeResponse(json_data=["not", "a", "dict"]))
-    with pytest.raises(OpenMeteoError, match="Unexpected"):
+@pytest.mark.parametrize("exc", [TimeoutError(), ClientConnectionError("boom")])
+async def test_fetch_pollen_transport_errors_leak_no_url_or_coordinates(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, exc: Exception
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, exc=exc)
+    with pytest.raises(OpenMeteoError) as err:
+        await fetch_pollen(async_get_clientsession(hass), 52.520008, 13.404954)
+    message = str(err.value)
+    assert "http" not in message.lower()
+    assert "latitude" not in message.lower()
+    assert "52.5" not in message
+
+
+async def test_fetch_pollen_api_error_flag_reason_is_capped_and_stripped(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    reason = "bad\n\x1b[31mthing\t" + "x" * 1000
+    aioclient_mock.get(OPEN_METEO_URL, json={"error": True, "reason": reason})
+    with pytest.raises(OpenMeteoError) as err:
+        await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+    message = str(err.value)
+    assert len(message) <= 255
+    assert all(ch.isprintable() for ch in message)
+
+
+async def test_fetch_pollen_api_error_flag_without_reason(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, json={"error": True})
+    with pytest.raises(OpenMeteoError, match="Open-Meteo error"):
+        await fetch_pollen(async_get_clientsession(hass), 52.52, 13.41)
+
+
+class _CountingContent:
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+        self.requested: list[int] = []
+
+    async def read(self, n: int = -1) -> bytes:
+        self.requested.append(n)
+        return self.body[:n] if n >= 0 else self.body
+
+
+class _HugeErrorResponse:
+    status = 500
+
+    def __init__(self) -> None:
+        self.content = _CountingContent(b"x" * 5_000_000)
+
+    async def text(self) -> str:  # pragma: no cover - must never be called
+        raise AssertionError("unbounded read of the error body")
+
+    async def read(self) -> bytes:  # pragma: no cover - must never be called
+        raise AssertionError("unbounded read of the error body")
+
+    async def __aenter__(self) -> _HugeErrorResponse:
+        return self
+
+    async def __aexit__(self, *args: object) -> None:
+        return None
+
+
+class _HugeErrorSession:
+    def __init__(self) -> None:
+        self.response = _HugeErrorResponse()
+
+    def get(self, url: str, **kwargs: Any) -> _HugeErrorResponse:
+        return self.response
+
+
+async def test_fetch_pollen_error_body_read_is_bounded() -> None:
+    session = _HugeErrorSession()
+    with pytest.raises(OpenMeteoError, match="HTTP 500"):
         await fetch_pollen(session, 52.52, 13.41)  # type: ignore[arg-type]
+    assert session.response.content.requested == [512]
+
+
+# --- location privacy --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "sent_lat", "sent_lon"),
+    [
+        (52.520008, 13.404954, "52.52", "13.4"),
+        (-33.868819, 151.209296, "-33.87", "151.21"),
+        (0.004999, -0.005001, "0.0", "-0.01"),
+    ],
+)
+async def test_provider_request_rounds_coordinates_to_two_decimals(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    lat: float,
+    lon: float,
+    sent_lat: str,
+    sent_lon: str,
+) -> None:
+    aioclient_mock.get(OPEN_METEO_URL, json=build_payload())
+    await fetch_pollen(async_get_clientsession(hass), lat, lon)
+    query = aioclient_mock.mock_calls[0][1].query
+    assert query["latitude"] == sent_lat
+    assert query["longitude"] == sent_lon
