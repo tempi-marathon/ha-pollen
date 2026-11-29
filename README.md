@@ -104,7 +104,7 @@ mypy
 pytest            # coverage gate (85%) is enforced from pyproject.toml
 ```
 
-`requirements_test.txt` is generated and hash-pinned: edit `requirements_test.in`, then run `uv pip compile requirements_test.in --python-version 3.14.2 --generate-hashes -o requirements_test.txt`. `tests/fixtures/generate_contract.py` regenerates the entity/attribute contract baseline from the pre-hardening release (only needed if the documented contract changes on purpose).
+`requirements_test.txt` is generated and hash-pinned: edit `requirements_test.in`, then run `uv pip compile requirements_test.in --universal --python-version 3.14.2 --generate-hashes -o requirements_test.txt`. `tests/fixtures/generate_contract.py` regenerates the entity/attribute contract baseline from the pre-hardening release (only needed if the documented contract changes on purpose).
 
 ## Donate
 
