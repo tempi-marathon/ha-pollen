@@ -1,5 +1,13 @@
 # Pollen Constitution
 
+<!--
+Sync Impact Report
+Version change: 1.0.0 -> 1.0.1 (PATCH, clarification)
+Modified: Principle IV (lint target vs test runtime), Technical Constraints (language/target)
+Rationale: the Home Assistant pytest harness requires Python >= 3.14; shipped code and the
+ruff target stay Python 3.12-compatible. Templates: no changes needed.
+-->
+
 ## Core Principles
 
 ### I. Provider-Neutral Entity Contract
@@ -27,8 +35,9 @@ credential may be required for v1. The integration MUST pass hassfest and HACS v
 ### IV. Test and Lint Gates
 Pure logic (levels, time handling, provider parsing, config flow) MUST have pytest coverage,
 and bug fixes MUST include a regression test. `ruff check` and `ruff format --check` MUST pass
-on `custom_components` and `tests`, with Python 3.12 as the target. Tests MUST NOT call live
-network services.
+on `custom_components` and `tests`, with Python 3.12 as the lint target (shipped code MUST stay
+Python 3.12-compatible). Tests run on the Python version required by the pinned Home Assistant
+test harness. Tests MUST NOT call live network services.
 
 ### V. Simplicity and Minimal Dependencies
 Prefer the Home Assistant standard library and bundled dependencies; adding a runtime
@@ -38,7 +47,8 @@ maintainable and reduces breakage across Home Assistant releases.
 
 ## Technical Constraints
 
-- Language and target: Python 3.12; the minimum Home Assistant version is declared in
+- Language and target: shipped code and ruff target Python 3.12; tests run on the Python the
+  pinned Home Assistant test harness requires. The minimum Home Assistant version is declared in
   `hacs.json` and MUST be raised only deliberately.
 - User-facing strings MUST be defined in `strings.json` and `translations/en.json`; other
   translations (currently `cs`) MUST be updated alongside, or flagged as pending.
@@ -66,4 +76,4 @@ added principles or materially expanded guidance, PATCH for clarifications. Revi
 check PRs for compliance with these principles, and any deviation MUST be justified in the PR
 description. The README and CI workflows are the runtime guidance for day-to-day development.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.0.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-29
