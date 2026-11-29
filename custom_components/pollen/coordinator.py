@@ -24,6 +24,9 @@ class PollenCoordinator(TimestampDataUpdateCoordinator[PollenSnapshot]):
 
     config_entry: ConfigEntry
     last_error: str | None = None
+    language: str = "en"
+    translations: dict[str, str]
+    override_names: bool = False
 
     def __init__(
         self,
@@ -39,6 +42,7 @@ class PollenCoordinator(TimestampDataUpdateCoordinator[PollenSnapshot]):
         )
         self.config_entry = entry
         self._session = session
+        self.translations = {}
 
     @property
     def latitude(self) -> float:

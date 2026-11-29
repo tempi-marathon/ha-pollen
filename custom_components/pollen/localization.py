@@ -1,0 +1,57 @@
+"""Pure language helpers (no Home Assistant imports) for the language option."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from .const import DOMAIN, LANGUAGE_FOLLOW, SUPPORTED_LANGUAGES
+
+_PREFIX = f"component.{DOMAIN}.entity"
+
+
+def normalize_language(value: object) -> str:
+    """Return a supported language code, or ``follow`` for anything else."""
+    if isinstance(value, str) and value in SUPPORTED_LANGUAGES:
+        return value
+    return LANGUAGE_FOLLOW
+
+
+def effective_language(option: object, ha_language: str) -> str:
+    """The language whose translations are used for display strings."""
+    normalized = normalize_language(option)
+    return ha_language if normalized == LANGUAGE_FOLLOW else normalized
+
+
+def override_names(option: object) -> bool:
+    """True only when an explicit supported language is chosen."""
+    return normalize_language(option) != LANGUAGE_FOLLOW
+
+
+def merge_with_fallback(
+    chosen: Mapping[str, str], fallback: Mapping[str, str]
+) -> dict[str, str]:
+    """Chosen-language strings, with English filling any missing keys."""
+    return {**fallback, **chosen}
+
+
+def entity_name(translations: Mapping[str, str], platform: str, key: str) -> str | None:
+    """Translated entity name, or None when missing."""
+    return translations.get(f"{_PREFIX}.{platform}.{key}.name")
+
+
+def level_localized(
+    translations: Mapping[str, str], level_label: str | None
+) -> str | None:
+    """Translated overall level name, or None when no level or no translation."""
+    if level_label is None:
+        return None
+    return translations.get(f"{_PREFIX}.sensor.overall.state.{level_label}")
+
+
+def species_localized(
+    translations: Mapping[str, str], species: str | None
+) -> str | None:
+    """Translated species name, or None when no species or no translation."""
+    if species is None:
+        return None
+    return entity_name(translations, "sensor", species)

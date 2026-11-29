@@ -22,7 +22,13 @@
   "entity": {
     "sensor": {
       "overall": {
-        "name": "Celkové pylové riziko"
+        "name": "Celkové pylové riziko",
+        "state": {
+          "none": "Žádné",
+          "low": "Nízké",
+          "medium": "Střední",
+          "high": "Vysoké"
+        }
       },
       "alder": {
         "name": "Olše"
@@ -55,6 +61,26 @@
     "button": {
       "refresh": {
         "name": "Aktualizovat"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti pylu",
+        "description": "Jazyk názvů entit a lokalizovaných atributů úrovně a druhu. ID entit a stavy se nemění.",
+        "data": {
+          "language": "Jazyk"
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "follow": "Podle Home Assistantu",
+        "en": "English",
+        "cs": "Čeština"
       }
     }
   }

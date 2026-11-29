@@ -16,6 +16,11 @@ ATTRIBUTION: Final = (
 CONF_LATITUDE: Final = "latitude"
 CONF_LONGITUDE: Final = "longitude"
 CONF_NAME: Final = "name"
+CONF_LANGUAGE: Final = "language"
+
+LANGUAGE_FOLLOW: Final = "follow"
+# Languages with a shipped translations/<code>.json file.
+SUPPORTED_LANGUAGES: Final[tuple[str, ...]] = ("en", "cs")
 
 UPDATE_INTERVAL: Final = timedelta(minutes=60)
 FORECAST_DAYS: Final = 4
@@ -46,6 +51,9 @@ ATTR_LEVEL_LABEL: Final = "level_label"
 ATTR_FORECAST_HOURLY: Final = "forecast_hourly"
 ATTR_FORECAST_DAILY: Final = "forecast_daily"
 ATTR_DOMINANT_SPECIES: Final = "dominant_species"
+# Translated counterparts of level_label / dominant_species.
+ATTR_LEVEL_LOCALIZED: Final = "level_localized"
+ATTR_DOMINANT_SPECIES_LOCALIZED: Final = "dominant_species_localized"
 ATTR_LATITUDE: Final = "latitude"
 ATTR_LONGITUDE: Final = "longitude"
 ATTR_IN_COVERAGE: Final = "in_coverage"

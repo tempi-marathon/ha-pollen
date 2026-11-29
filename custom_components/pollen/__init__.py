@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from .const import DOMAIN, OVERALL_SPECIES
+from .const import CONF_LANGUAGE, DOMAIN, OVERALL_SPECIES
+from .localization import effective_language, merge_with_fallback, override_names
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -24,6 +25,7 @@ def _platforms() -> list[Platform]:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Pollen from a config entry."""
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.helpers.translation import async_get_translations
 
     from .coordinator import PollenCoordinator
 
@@ -31,11 +33,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = PollenCoordinator(hass, entry, session)
     await coordinator.async_config_entry_first_refresh()
 
+    option = entry.options.get(CONF_LANGUAGE)
+    coordinator.language = effective_language(option, hass.config.language)
+    coordinator.override_names = override_names(option)
+    translations = await async_get_translations(
+        hass, coordinator.language, "entity", [DOMAIN]
+    )
+    if coordinator.language != "en":
+        # Explicit English fallback for any string missing in the chosen language.
+        english = await async_get_translations(hass, "en", "entity", [DOMAIN])
+        translations = merge_with_fallback(translations, english)
+    coordinator.translations = translations
+
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, _platforms())
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the entry so a changed language option takes effect."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
