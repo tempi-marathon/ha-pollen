@@ -1,8 +1,9 @@
 # Pollen
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Integration-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS Marketplace](https://img.shields.io/badge/HACS-Marketplace-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://www.home-assistant.io/integrations/marketplace/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Donate](https://img.shields.io/badge/Donate-Ko--fi-red?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/tempi_marathon/tip)
 
 Home Assistant custom integration for **pollen levels and forecasts**.
 
@@ -73,6 +74,10 @@ Attribute contract (provider-neutral for a future US source):
 Data provided by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Generated using Copernicus Atmosphere Monitoring Service information.
 
 The HACS / Home Assistant brand icon (`custom_components/pollen/brand/icon.png`) is a static export of the **pollen-grass** icon from [Meteocons](https://meteocons.com/) by [Bas Milius](https://github.com/basmilius/meteocons) (MIT).
+
+## Donate
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z6A229BZSN)
 
 ## License
 
