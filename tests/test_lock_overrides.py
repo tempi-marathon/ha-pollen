@@ -57,3 +57,14 @@ def test_override_removable_when_upstream_caught_up_or_pin_dropped(
     requires: list[str], upstream: str | None
 ) -> None:
     assert check.removable({"pillow": "13.0.0"}, requires) == {"pillow": upstream}
+
+
+def test_lock_applies_every_override() -> None:
+    """Dependabot recompiles the lock without --override; catch that drift."""
+    lock = (OVERRIDES_FILE.parent / "requirements_test.txt").read_text(encoding="utf-8")
+    overrides = check.parse_overrides(OVERRIDES_FILE.read_text(encoding="utf-8"))
+    for name, version in overrides.items():
+        assert f"\n{name}=={version} " in lock, (
+            f"requirements_test.txt does not pin {name}=={version}; recompile with "
+            "--override requirements_test.overrides (see header of the lock)"
+        )
